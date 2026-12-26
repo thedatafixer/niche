@@ -55,14 +55,14 @@ svg text{font-family:Arial,Helvetica,sans-serif}
 <div class="grid">
 <div>
 <label for="diet">Diet (required): one row per individual</label>
-<p class="hint">Columns: <code>species</code>, <code>id</code> (optional) and one column per prey category with the number of prey. One row per stomach.</p>
-<textarea id="diet" spellcheck="false" placeholder="species,id,Coleoptera,Isoptera,Araneae,Collembola&#10;Species A,A1,2,0,1&#10;Species A,A2,0,3,0&#10;Species B,B1,1,1,0"></textarea>
+<p class="hint">Columns: <code>species</code>, <code>site</code> (needed if you give availability), <code>id</code> (optional) and one column per prey category with the number of prey. One row per stomach.</p>
+<textarea id="diet" spellcheck="false" placeholder="species,site,id,Coleoptera,Isoptera,Araneae&#10;Species A,Site 1,A1,2,0,1&#10;Species A,Site 2,A2,0,3,0&#10;Species B,Site 1,B1,1,1,0"></textarea>
 <div class="file"><input type="file" id="fdiet" accept=".csv,.tsv,.txt"> (CSV or TSV; you can also paste straight from Excel)</div>
 </div>
 <div>
 <label for="avail">Environmental availability (optional)</label>
-<p class="hint">First column: the individual <code>id</code> (availability at its site and time) or the species name; then one column per category (counts or proportions). Also include categories present in the environment but absent from the diet. If left empty, only the indices that do not use availability are calculated.</p>
-<textarea id="avail" spellcheck="false" placeholder="species,Coleoptera,Isoptera,Araneae,Collembola&#10;Species A,120,15,40,300&#10;Species B,80,5,60,210"></textarea>
+<p class="hint">First column: <code>site</code>, with the same names used in the diet table (if the same site was sampled in different periods, put the period in the name, for example P1_Rainy). One row per site, then one column per category (counts or proportions). Also include categories present in the environment but absent from the diet. If left empty, only the indices that do not use availability are calculated.</p>
+<textarea id="avail" spellcheck="false" placeholder="site,Coleoptera,Isoptera,Araneae,Collembola&#10;Site 1,120,15,40,300&#10;Site 2,80,5,60,210"></textarea>
 <div class="file"><input type="file" id="favail" accept=".csv,.tsv,.txt"></div>
 </div>
 </div>
@@ -113,211 +113,126 @@ svg text{font-family:Arial,Helvetica,sans-serif}
 
 <details>
 <summary>Definitions and assumptions</summary>
-<p>p: proportion of each category in the pooled diet of the species; q: availability (mean of the availability of each individual, weighted by its number of prey); R: categories with q &gt; 0 (without availability, the number of category columns in the diet table).</p>
+<p>p: proportion of each category in the pooled diet of the species; q: availability (mean of the availability at the site of each individual, weighted by its number of prey); R: categories with q &gt; 0 (without availability, the number of category columns in the diet table).</p>
 <p>¹D = exp(−Σ p ln p). ²D = 1/Σp² (equivalent to Levins B). Standardized Levins = (B − 1)/(R − 1). Standardized Hurlbert = (B´ − q<sub>min</sub>)/(1 − q<sub>min</sub>), with B´ = 1/Σ(p²/q). αPDI = (Σ(r/r<sub>max</sub>) − 1)/(R − 1), with r = p/q; αPDI´ is αPDI divided by its maximum attainable value with the same number of prey and the same availability.</p>
 <p>The p values and CIs describe sampling variation among individuals within each species. They do not include variation among sites and times if these were pooled, and with small samples the bootstrap is approximate. Letters come from the maximal groups of species that do not differ from each other. The probabilities in section 4 are proportions of resamples, not p values.</p>
 <p>If in a resample a species has prey in a category with zero availability for those individuals, the availability-based indices are n/a for that resample and are excluded from the percentiles.</p>
 </details>
 </main>
 <script>
-const EX_DIET=`species,id,Arachnida,Blattodea,Coleoptera,Collembola,Dermaptera,Diptera,Embioptera,Heteroptera,Homoptera,Hymenoptera,Isoptera,Larvas,Lepidoptera,Mantodea,Myriapoda,Neuroptera,Oligochaeta,Orthoptera,Protura,Pseudoscorpionida,Psocoptera,Scorpionida,Solifuga,Thysanoptera,Thysanura
-A. auratus,A_aura_01,2,0,1,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-A. auratus,A_aura_02,1,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-A. auratus,A_aura_03,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-A. auratus,A_aura_04,0,0,0,0,0,0,0,0,0,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0
-A. auratus,A_aura_05,1,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-A. auratus,A_aura_06,2,0,0,0,0,0,0,0,0,8,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-A. auratus,A_aura_07,0,0,1,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-A. auratus,A_aura_08,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-A. auratus,A_aura_09,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-A. auratus,A_aura_10,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-A. auratus,A_aura_11,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-A. auratus,A_aura_12,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0
-A. auratus,A_aura_13,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0
-A. auratus,A_aura_14,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-C. lemniscatus,C_lemn_01,1,0,0,0,0,0,0,0,0,2,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0
-C. lemniscatus,C_lemn_02,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0
-C. lemniscatus,C_lemn_03,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0
-C. lemniscatus,C_lemn_04,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-C. lemniscatus,C_lemn_05,1,0,1,0,0,0,0,0,1,1,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0
-C. lemniscatus,C_lemn_06,3,0,0,0,0,11,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-C. lemniscatus,C_lemn_07,2,0,0,0,0,0,0,1,0,1,29,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-C. lemniscatus,C_lemn_08,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,0,1,0,0,0,0,0,0,0
-C. lemniscatus,C_lemn_09,3,0,0,0,0,0,0,1,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-C. lemniscatus,C_lemn_10,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-C. lemniscatus,C_lemn_11,0,0,0,0,0,0,0,0,0,1,23,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-C. lemniscatus,C_lemn_12,4,0,1,0,0,0,0,0,0,2,21,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-C. lemniscatus,C_lemn_13,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-C. lemniscatus,C_lemn_14,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0
-C. lemniscatus,C_lemn_15,4,0,0,0,0,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-C. lemniscatus,C_lemn_16,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0
-C. lemniscatus,C_lemn_17,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0
-C. lemniscatus,C_lemn_18,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0
-G. speciosus,G_spec_01,0,0,1,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0
-G. speciosus,G_spec_02,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-G. speciosus,G_spec_03,1,0,1,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-G. speciosus,G_spec_04,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-G. speciosus,G_spec_05,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0
-G. speciosus,G_spec_06,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0
-G. speciosus,G_spec_07,0,0,0,0,0,0,0,0,0,0,15,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-G. speciosus,G_spec_08,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0
-G. speciosus,G_spec_09,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-G. speciosus,G_spec_10,3,0,0,0,0,0,0,0,0,1,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-G. speciosus,G_spec_11,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-G. speciosus,G_spec_12,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-G. speciosus,G_spec_13,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-G. speciosus,G_spec_14,1,0,0,0,0,0,0,0,0,1,6,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-G. speciosus,G_spec_15,1,0,0,0,0,2,0,0,0,1,7,0,0,0,0,0,0,1,0,0,0,0,0,0,0
-G. speciosus,G_spec_16,0,0,1,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-G. speciosus,G_spec_17,1,0,0,0,0,0,0,0,20,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-G. speciosus,G_spec_18,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-G. speciosus,G_spec_19,0,0,0,0,0,0,0,0,0,0,10,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-G. speciosus,G_spec_20,4,0,0,0,0,0,0,0,2,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-G. speciosus,G_spec_21,1,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-G. speciosus,G_spec_22,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-G. speciosus,G_spec_23,2,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-G. speciosus,G_spec_24,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-G. speciosus,G_spec_25,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0
-L. fuscus,L_fusc_01,1,0,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-L. fuscus,L_fusc_02,0,0,7,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0
-L. fuscus,L_fusc_03,0,0,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-L. fuscus,L_fusc_04,1,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,1,0,0,0,0,0,0,0
-L. fuscus,L_fusc_05,1,0,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2
-L. fuscus,L_fusc_06,0,0,2,0,0,0,0,0,0,0,0,1,0,0,0,0,6,1,0,0,0,0,0,0,0
-L. fuscus,L_fusc_07,5,0,2,0,0,0,0,0,0,0,0,0,0,0,2,0,0,2,0,0,0,0,0,0,0
-L. fuscus,L_fusc_08,0,0,6,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-L. fuscus,L_fusc_09,2,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-L. fuscus,L_fusc_10,1,0,1,0,0,0,0,0,0,1,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0
-L. fuscus,L_fusc_11,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0
-L. fuscus,L_fusc_12,0,0,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-L. fuscus,L_fusc_13,2,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-L. fuscus,L_fusc_14,1,0,1,0,0,0,0,0,0,3,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0
-L. fuscus,L_fusc_15,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0
-L. fuscus,L_fusc_16,1,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-L. fuscus,L_fusc_17,0,0,1,0,0,0,0,0,0,0,22,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-L. fuscus,L_fusc_18,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-L. fuscus,L_fusc_19,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0
-L. fuscus,L_fusc_20,2,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0
-L. fuscus,L_fusc_21,1,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-P. brachyops,P_brac_01,0,0,3,0,0,0,0,0,0,2,108,0,0,0,0,0,0,0,0,0,0,0,0,0,1
-P. brachyops,P_brac_02,4,0,3,0,0,0,0,0,1,5,0,0,0,0,0,0,0,3,0,0,0,0,0,0,0
-P. brachyops,P_brac_03,0,0,1,0,0,0,0,0,0,1,56,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-P. brachyops,P_brac_04,0,2,0,0,0,0,0,1,0,2,32,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-P. brachyops,P_brac_05,1,0,1,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0
-P. brachyops,P_brac_06,0,0,0,0,0,0,0,0,0,7,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-P. brachyops,P_brac_07,3,0,0,0,0,0,0,0,0,15,6,0,0,0,0,0,0,1,0,0,0,0,0,0,0
-P. brachyops,P_brac_08,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-P. brachyops,P_brac_09,2,0,3,0,0,0,0,0,0,13,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-P. brachyops,P_brac_10,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-P. brachyops,P_brac_11,0,0,2,0,0,0,0,0,0,1,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-P. brachyops,P_brac_12,12,0,1,0,0,1,0,0,0,13,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0
-P. brachyops,P_brac_13,4,0,0,0,0,0,0,1,2,2,0,0,0,0,0,0,3,0,0,0,0,0,0,0,0
-P. brachyops,P_brac_14,4,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-P. brachyops,P_brac_15,4,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-P. brachyops,P_brac_16,1,0,1,0,0,1,0,0,0,46,2,0,0,0,0,0,0,1,0,0,0,0,0,0,0
-P. brachyops,P_brac_17,2,0,0,0,0,0,0,0,0,31,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-P. brachyops,P_brac_18,2,0,1,0,0,2,0,1,1,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-P. brachyops,P_brac_19,0,0,0,0,0,1,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-P. brachyops,P_brac_20,3,0,2,0,0,0,0,0,0,1,45,0,0,0,0,0,0,0,0,0,0,0,0,0,0`;
-const EX_AV=`id,Arachnida,Blattodea,Coleoptera,Collembola,Dermaptera,Diptera,Embioptera,Heteroptera,Homoptera,Hymenoptera,Isoptera,Larvas,Lepidoptera,Mantodea,Myriapoda,Neuroptera,Oligochaeta,Orthoptera,Protura,Pseudoscorpionida,Psocoptera,Scorpionida,Solifuga,Thysanoptera,Thysanura
-A_aura_01,793,18,2144,2926,16,385,0,92,42,2884,1633,140,228,2,26,27,2,164,1,117,12,12,7,33,67
-A_aura_02,793,18,2144,2926,16,385,0,92,42,2884,1633,140,228,2,26,27,2,164,1,117,12,12,7,33,67
-A_aura_03,793,18,2144,2926,16,385,0,92,42,2884,1633,140,228,2,26,27,2,164,1,117,12,12,7,33,67
-A_aura_04,793,18,2144,2926,16,385,0,92,42,2884,1633,140,228,2,26,27,2,164,1,117,12,12,7,33,67
-A_aura_05,290,25,2707,121,4,197,0,22,51,999,193,142,4,6,63,0,3,341,0,0,2,23,2,0,129
-A_aura_06,793,18,2144,2926,16,385,0,92,42,2884,1633,140,228,2,26,27,2,164,1,117,12,12,7,33,67
-A_aura_07,290,25,2707,121,4,197,0,22,51,999,193,142,4,6,63,0,3,341,0,0,2,23,2,0,129
-A_aura_08,55,2,152,0,0,49,0,10,124,5603,0,20,2,0,23,0,0,249,0,0,2,7,1,0,30
-A_aura_09,88,30,555,94,5,390,2,133,74,4614,191,97,4,9,13,1,3,122,0,27,0,5,2,0,46
-A_aura_10,0,48,1184,0,27,806,0,46,100,1173,195,38,5,3,18,0,0,316,0,5,0,5,0,0,66
-A_aura_11,428,3,389,0,0,987,0,34,93,860,45,78,1,2,22,0,0,110,0,2,0,4,22,0,47
-A_aura_12,428,3,389,0,0,987,0,34,93,860,45,78,1,2,22,0,0,110,0,2,0,4,22,0,47
-A_aura_13,55,2,152,0,0,49,0,10,124,5603,0,20,2,0,23,0,0,249,0,0,2,7,1,0,30
-A_aura_14,428,3,389,0,0,987,0,34,93,860,45,78,1,2,22,0,0,110,0,2,0,4,22,0,47
-C_lemn_01,793,18,2144,2926,16,385,0,92,42,2884,1633,140,228,2,26,27,2,164,1,117,12,12,7,33,67
-C_lemn_02,530,2,1192,1282,0,708,0,24,96,1896,33,69,1,3,37,0,0,312,0,0,1,0,1,0,44
-C_lemn_03,2145,2,1609,1050,4,977,0,64,42,2237,21,113,3,1,29,2,0,260,1,4,0,7,11,0,54
-C_lemn_04,530,2,1192,1282,0,708,0,24,96,1896,33,69,1,3,37,0,0,312,0,0,1,0,1,0,44
-C_lemn_05,933,3,1461,144,0,456,0,51,227,1720,56,277,1,6,71,0,18,271,0,0,1,8,7,0,96
-C_lemn_06,933,3,1461,144,0,456,0,51,227,1720,56,277,1,6,71,0,18,271,0,0,1,8,7,0,96
-C_lemn_07,933,3,1461,144,0,456,0,51,227,1720,56,277,1,6,71,0,18,271,0,0,1,8,7,0,96
-C_lemn_08,2145,2,1609,1050,4,977,0,64,42,2237,21,113,3,1,29,2,0,260,1,4,0,7,11,0,54
-C_lemn_09,530,2,1192,1282,0,708,0,24,96,1896,33,69,1,3,37,0,0,312,0,0,1,0,1,0,44
-C_lemn_10,793,18,2144,2926,16,385,0,92,42,2884,1633,140,228,2,26,27,2,164,1,117,12,12,7,33,67
-C_lemn_11,530,2,1192,1282,0,708,0,24,96,1896,33,69,1,3,37,0,0,312,0,0,1,0,1,0,44
-C_lemn_12,428,3,389,0,0,987,0,34,93,860,45,78,1,2,22,0,0,110,0,2,0,4,22,0,47
-C_lemn_13,88,30,555,94,5,390,2,133,74,4614,191,97,4,9,13,1,3,122,0,27,0,5,2,0,46
-C_lemn_14,88,30,555,94,5,390,2,133,74,4614,191,97,4,9,13,1,3,122,0,27,0,5,2,0,46
-C_lemn_15,580,4,377,301,0,900,0,36,86,1874,0,33,2,5,24,0,0,118,0,0,0,4,2,0,31
-C_lemn_16,580,4,377,301,0,900,0,36,86,1874,0,33,2,5,24,0,0,118,0,0,0,4,2,0,31
-C_lemn_17,580,4,377,301,0,900,0,36,86,1874,0,33,2,5,24,0,0,118,0,0,0,4,2,0,31
-C_lemn_18,88,30,555,94,5,390,2,133,74,4614,191,97,4,9,13,1,3,122,0,27,0,5,2,0,46
-G_spec_01,248,57,610,894,83,309,0,8,21,1095,307,46,13,6,22,2,0,2,0,3,36,12,1,0,6
-G_spec_02,248,57,610,894,83,309,0,8,21,1095,307,46,13,6,22,2,0,2,0,3,36,12,1,0,6
-G_spec_03,248,57,610,894,83,309,0,8,21,1095,307,46,13,6,22,2,0,2,0,3,36,12,1,0,6
-G_spec_04,248,57,610,894,83,309,0,8,21,1095,307,46,13,6,22,2,0,2,0,3,36,12,1,0,6
-G_spec_05,793,18,2144,2926,16,385,0,92,42,2884,1633,140,228,2,26,27,2,164,1,117,12,12,7,33,67
-G_spec_06,290,25,2707,121,4,197,0,22,51,999,193,142,4,6,63,0,3,341,0,0,2,23,2,0,129
-G_spec_07,248,57,610,894,83,309,0,8,21,1095,307,46,13,6,22,2,0,2,0,3,36,12,1,0,6
-G_spec_08,248,57,610,894,83,309,0,8,21,1095,307,46,13,6,22,2,0,2,0,3,36,12,1,0,6
-G_spec_09,793,18,2144,2926,16,385,0,92,42,2884,1633,140,228,2,26,27,2,164,1,117,12,12,7,33,67
-G_spec_10,290,25,2707,121,4,197,0,22,51,999,193,142,4,6,63,0,3,341,0,0,2,23,2,0,129
-G_spec_11,248,57,610,894,83,309,0,8,21,1095,307,46,13,6,22,2,0,2,0,3,36,12,1,0,6
-G_spec_12,290,25,2707,121,4,197,0,22,51,999,193,142,4,6,63,0,3,341,0,0,2,23,2,0,129
-G_spec_13,290,25,2707,121,4,197,0,22,51,999,193,142,4,6,63,0,3,341,0,0,2,23,2,0,129
-G_spec_14,248,57,610,894,83,309,0,8,21,1095,307,46,13,6,22,2,0,2,0,3,36,12,1,0,6
-G_spec_15,290,25,2707,121,4,197,0,22,51,999,193,142,4,6,63,0,3,341,0,0,2,23,2,0,129
-G_spec_16,248,57,610,894,83,309,0,8,21,1095,307,46,13,6,22,2,0,2,0,3,36,12,1,0,6
-G_spec_17,73,16,1974,0,35,125,0,5,2,1000,0,48,2,0,41,0,0,2,0,0,181,1,2,0,5
-G_spec_18,0,48,1184,0,27,806,0,46,100,1173,195,38,5,3,18,0,0,316,0,5,0,5,0,0,66
-G_spec_19,73,16,1974,0,35,125,0,5,2,1000,0,48,2,0,41,0,0,2,0,0,181,1,2,0,5
-G_spec_20,0,48,1184,0,27,806,0,46,100,1173,195,38,5,3,18,0,0,316,0,5,0,5,0,0,66
-G_spec_21,0,48,1184,0,27,806,0,46,100,1173,195,38,5,3,18,0,0,316,0,5,0,5,0,0,66
-G_spec_22,55,2,152,0,0,49,0,10,124,5603,0,20,2,0,23,0,0,249,0,0,2,7,1,0,30
-G_spec_23,0,48,1184,0,27,806,0,46,100,1173,195,38,5,3,18,0,0,316,0,5,0,5,0,0,66
-G_spec_24,73,16,1974,0,35,125,0,5,2,1000,0,48,2,0,41,0,0,2,0,0,181,1,2,0,5
-G_spec_25,0,48,1184,0,27,806,0,46,100,1173,195,38,5,3,18,0,0,316,0,5,0,5,0,0,66
-L_fusc_01,933,3,1461,144,0,456,0,51,227,1720,56,277,1,6,71,0,18,271,0,0,1,8,7,0,96
-L_fusc_02,530,2,1192,1282,0,708,0,24,96,1896,33,69,1,3,37,0,0,312,0,0,1,0,1,0,44
-L_fusc_03,530,2,1192,1282,0,708,0,24,96,1896,33,69,1,3,37,0,0,312,0,0,1,0,1,0,44
-L_fusc_04,530,2,1192,1282,0,708,0,24,96,1896,33,69,1,3,37,0,0,312,0,0,1,0,1,0,44
-L_fusc_05,530,2,1192,1282,0,708,0,24,96,1896,33,69,1,3,37,0,0,312,0,0,1,0,1,0,44
-L_fusc_06,933,3,1461,144,0,456,0,51,227,1720,56,277,1,6,71,0,18,271,0,0,1,8,7,0,96
-L_fusc_07,933,3,1461,144,0,456,0,51,227,1720,56,277,1,6,71,0,18,271,0,0,1,8,7,0,96
-L_fusc_08,933,3,1461,144,0,456,0,51,227,1720,56,277,1,6,71,0,18,271,0,0,1,8,7,0,96
-L_fusc_09,793,18,2144,2926,16,385,0,92,42,2884,1633,140,228,2,26,27,2,164,1,117,12,12,7,33,67
-L_fusc_10,933,3,1461,144,0,456,0,51,227,1720,56,277,1,6,71,0,18,271,0,0,1,8,7,0,96
-L_fusc_11,933,3,1461,144,0,456,0,51,227,1720,56,277,1,6,71,0,18,271,0,0,1,8,7,0,96
-L_fusc_12,933,3,1461,144,0,456,0,51,227,1720,56,277,1,6,71,0,18,271,0,0,1,8,7,0,96
-L_fusc_13,933,3,1461,144,0,456,0,51,227,1720,56,277,1,6,71,0,18,271,0,0,1,8,7,0,96
-L_fusc_14,793,18,2144,2926,16,385,0,92,42,2884,1633,140,228,2,26,27,2,164,1,117,12,12,7,33,67
-L_fusc_15,933,3,1461,144,0,456,0,51,227,1720,56,277,1,6,71,0,18,271,0,0,1,8,7,0,96
-L_fusc_16,290,25,2707,121,4,197,0,22,51,999,193,142,4,6,63,0,3,341,0,0,2,23,2,0,129
-L_fusc_17,933,3,1461,144,0,456,0,51,227,1720,56,277,1,6,71,0,18,271,0,0,1,8,7,0,96
-L_fusc_18,793,18,2144,2926,16,385,0,92,42,2884,1633,140,228,2,26,27,2,164,1,117,12,12,7,33,67
-L_fusc_19,933,3,1461,144,0,456,0,51,227,1720,56,277,1,6,71,0,18,271,0,0,1,8,7,0,96
-L_fusc_20,580,4,377,301,0,900,0,36,86,1874,0,33,2,5,24,0,0,118,0,0,0,4,2,0,31
-L_fusc_21,580,4,377,301,0,900,0,36,86,1874,0,33,2,5,24,0,0,118,0,0,0,4,2,0,31
-P_brac_01,10102,1,412,1795,4,90,0,15,63,1867,44,35,2,0,24,0,0,52,0,1,0,19,14,1,125
-P_brac_02,10102,1,412,1795,4,90,0,15,63,1867,44,35,2,0,24,0,0,52,0,1,0,19,14,1,125
-P_brac_03,530,2,1192,1282,0,708,0,24,96,1896,33,69,1,3,37,0,0,312,0,0,1,0,1,0,44
-P_brac_04,10102,1,412,1795,4,90,0,15,63,1867,44,35,2,0,24,0,0,52,0,1,0,19,14,1,125
-P_brac_05,290,25,2707,121,4,197,0,22,51,999,193,142,4,6,63,0,3,341,0,0,2,23,2,0,129
-P_brac_06,10102,1,412,1795,4,90,0,15,63,1867,44,35,2,0,24,0,0,52,0,1,0,19,14,1,125
-P_brac_07,530,2,1192,1282,0,708,0,24,96,1896,33,69,1,3,37,0,0,312,0,0,1,0,1,0,44
-P_brac_08,933,3,1461,144,0,456,0,51,227,1720,56,277,1,6,71,0,18,271,0,0,1,8,7,0,96
-P_brac_09,933,3,1461,144,0,456,0,51,227,1720,56,277,1,6,71,0,18,271,0,0,1,8,7,0,96
-P_brac_10,933,3,1461,144,0,456,0,51,227,1720,56,277,1,6,71,0,18,271,0,0,1,8,7,0,96
-P_brac_11,933,3,1461,144,0,456,0,51,227,1720,56,277,1,6,71,0,18,271,0,0,1,8,7,0,96
-P_brac_12,933,3,1461,144,0,456,0,51,227,1720,56,277,1,6,71,0,18,271,0,0,1,8,7,0,96
-P_brac_13,933,3,1461,144,0,456,0,51,227,1720,56,277,1,6,71,0,18,271,0,0,1,8,7,0,96
-P_brac_14,933,3,1461,144,0,456,0,51,227,1720,56,277,1,6,71,0,18,271,0,0,1,8,7,0,96
-P_brac_15,933,3,1461,144,0,456,0,51,227,1720,56,277,1,6,71,0,18,271,0,0,1,8,7,0,96
-P_brac_16,10102,1,412,1795,4,90,0,15,63,1867,44,35,2,0,24,0,0,52,0,1,0,19,14,1,125
-P_brac_17,530,2,1192,1282,0,708,0,24,96,1896,33,69,1,3,37,0,0,312,0,0,1,0,1,0,44
-P_brac_18,933,3,1461,144,0,456,0,51,227,1720,56,277,1,6,71,0,18,271,0,0,1,8,7,0,96
-P_brac_19,10102,1,412,1795,4,90,0,15,63,1867,44,35,2,0,24,0,0,52,0,1,0,19,14,1,125
-P_brac_20,55,2,152,0,0,49,0,10,124,5603,0,20,2,0,23,0,0,249,0,0,2,7,1,0,30`;
+const EX_DIET=`species,id,site,Arachnida,Blattodea,Coleoptera,Collembola,Dermaptera,Diptera,Embioptera,Heteroptera,Homoptera,Hymenoptera,Isoptera,Larvas,Lepidoptera,Mantodea,Myriapoda,Neuroptera,Oligochaeta,Orthoptera,Protura,Pseudoscorpionida,Psocoptera,Scorpionida,Solifuga,Thysanoptera,Thysanura
+A. auratus,A_aura_01,P4_Rainy,2,0,1,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+A. auratus,A_aura_02,P4_Rainy,1,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+A. auratus,A_aura_03,P4_Rainy,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+A. auratus,A_aura_04,P4_Rainy,0,0,0,0,0,0,0,0,0,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0
+A. auratus,A_aura_05,P1_Rainy,1,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+A. auratus,A_aura_06,P4_Rainy,2,0,0,0,0,0,0,0,0,8,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+A. auratus,A_aura_07,P1_Rainy,0,0,1,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+A. auratus,A_aura_08,P3_Dry,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+A. auratus,A_aura_09,P4_Dry,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+A. auratus,A_aura_10,P1_Dry,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+A. auratus,A_aura_11,S1_Dry,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+A. auratus,A_aura_12,S1_Dry,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0
+A. auratus,A_aura_13,P3_Dry,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0
+A. auratus,A_aura_14,S1_Dry,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+C. lemniscatus,C_lemn_01,P4_Rainy,1,0,0,0,0,0,0,0,0,2,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0
+C. lemniscatus,C_lemn_02,S2_Rainy,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0
+C. lemniscatus,C_lemn_03,S1_Rainy,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0
+C. lemniscatus,C_lemn_04,S2_Rainy,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+C. lemniscatus,C_lemn_05,S3_Rainy,1,0,1,0,0,0,0,0,1,1,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0
+C. lemniscatus,C_lemn_06,S3_Rainy,3,0,0,0,0,11,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+C. lemniscatus,C_lemn_07,S3_Rainy,2,0,0,0,0,0,0,1,0,1,29,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+C. lemniscatus,C_lemn_08,S1_Rainy,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,0,1,0,0,0,0,0,0,0
+C. lemniscatus,C_lemn_09,S2_Rainy,3,0,0,0,0,0,0,1,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+C. lemniscatus,C_lemn_10,P4_Rainy,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+C. lemniscatus,C_lemn_11,S2_Rainy,0,0,0,0,0,0,0,0,0,1,23,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+C. lemniscatus,C_lemn_12,S1_Dry,4,0,1,0,0,0,0,0,0,2,21,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+C. lemniscatus,C_lemn_13,P4_Dry,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+C. lemniscatus,C_lemn_14,P4_Dry,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0
+C. lemniscatus,C_lemn_15,S2_Dry,4,0,0,0,0,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+C. lemniscatus,C_lemn_16,S2_Dry,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0
+C. lemniscatus,C_lemn_17,S2_Dry,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0
+C. lemniscatus,C_lemn_18,P4_Dry,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0
+G. speciosus,G_spec_01,P2_Rainy,0,0,1,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0
+G. speciosus,G_spec_02,P2_Rainy,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+G. speciosus,G_spec_03,P2_Rainy,1,0,1,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+G. speciosus,G_spec_04,P2_Rainy,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+G. speciosus,G_spec_05,P4_Rainy,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0
+G. speciosus,G_spec_06,P1_Rainy,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0
+G. speciosus,G_spec_07,P2_Rainy,0,0,0,0,0,0,0,0,0,0,15,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+G. speciosus,G_spec_08,P2_Rainy,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0
+G. speciosus,G_spec_09,P4_Rainy,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+G. speciosus,G_spec_10,P1_Rainy,3,0,0,0,0,0,0,0,0,1,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+G. speciosus,G_spec_11,P2_Rainy,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+G. speciosus,G_spec_12,P1_Rainy,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+G. speciosus,G_spec_13,P1_Rainy,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+G. speciosus,G_spec_14,P2_Rainy,1,0,0,0,0,0,0,0,0,1,6,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+G. speciosus,G_spec_15,P1_Rainy,1,0,0,0,0,2,0,0,0,1,7,0,0,0,0,0,0,1,0,0,0,0,0,0,0
+G. speciosus,G_spec_16,P2_Rainy,0,0,1,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+G. speciosus,G_spec_17,P2_Dry,1,0,0,0,0,0,0,0,20,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+G. speciosus,G_spec_18,P1_Dry,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+G. speciosus,G_spec_19,P2_Dry,0,0,0,0,0,0,0,0,0,0,10,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+G. speciosus,G_spec_20,P1_Dry,4,0,0,0,0,0,0,0,2,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+G. speciosus,G_spec_21,P1_Dry,1,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+G. speciosus,G_spec_22,P3_Dry,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+G. speciosus,G_spec_23,P1_Dry,2,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+G. speciosus,G_spec_24,P2_Dry,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+G. speciosus,G_spec_25,P1_Dry,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0
+L. fuscus,L_fusc_01,S3_Rainy,1,0,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+L. fuscus,L_fusc_02,S2_Rainy,0,0,7,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0
+L. fuscus,L_fusc_03,S2_Rainy,0,0,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+L. fuscus,L_fusc_04,S2_Rainy,1,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,1,0,0,0,0,0,0,0
+L. fuscus,L_fusc_05,S2_Rainy,1,0,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2
+L. fuscus,L_fusc_06,S3_Rainy,0,0,2,0,0,0,0,0,0,0,0,1,0,0,0,0,6,1,0,0,0,0,0,0,0
+L. fuscus,L_fusc_07,S3_Rainy,5,0,2,0,0,0,0,0,0,0,0,0,0,0,2,0,0,2,0,0,0,0,0,0,0
+L. fuscus,L_fusc_08,S3_Rainy,0,0,6,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+L. fuscus,L_fusc_09,P4_Rainy,2,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+L. fuscus,L_fusc_10,S3_Rainy,1,0,1,0,0,0,0,0,0,1,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0
+L. fuscus,L_fusc_11,S3_Rainy,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0
+L. fuscus,L_fusc_12,S3_Rainy,0,0,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+L. fuscus,L_fusc_13,S3_Rainy,2,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+L. fuscus,L_fusc_14,P4_Rainy,1,0,1,0,0,0,0,0,0,3,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0
+L. fuscus,L_fusc_15,S3_Rainy,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0
+L. fuscus,L_fusc_16,P1_Rainy,1,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+L. fuscus,L_fusc_17,S3_Rainy,0,0,1,0,0,0,0,0,0,0,22,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+L. fuscus,L_fusc_18,P4_Rainy,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+L. fuscus,L_fusc_19,S3_Rainy,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0
+L. fuscus,L_fusc_20,S2_Dry,2,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0
+L. fuscus,L_fusc_21,S2_Dry,1,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+P. brachyops,P_brac_01,P3_Rainy,0,0,3,0,0,0,0,0,0,2,108,0,0,0,0,0,0,0,0,0,0,0,0,0,1
+P. brachyops,P_brac_02,P3_Rainy,4,0,3,0,0,0,0,0,1,5,0,0,0,0,0,0,0,3,0,0,0,0,0,0,0
+P. brachyops,P_brac_03,S2_Rainy,0,0,1,0,0,0,0,0,0,1,56,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+P. brachyops,P_brac_04,P3_Rainy,0,2,0,0,0,0,0,1,0,2,32,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+P. brachyops,P_brac_05,P1_Rainy,1,0,1,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0
+P. brachyops,P_brac_06,P3_Rainy,0,0,0,0,0,0,0,0,0,7,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+P. brachyops,P_brac_07,S2_Rainy,3,0,0,0,0,0,0,0,0,15,6,0,0,0,0,0,0,1,0,0,0,0,0,0,0
+P. brachyops,P_brac_08,S3_Rainy,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+P. brachyops,P_brac_09,S3_Rainy,2,0,3,0,0,0,0,0,0,13,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+P. brachyops,P_brac_10,S3_Rainy,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+P. brachyops,P_brac_11,S3_Rainy,0,0,2,0,0,0,0,0,0,1,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+P. brachyops,P_brac_12,S3_Rainy,12,0,1,0,0,1,0,0,0,13,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0
+P. brachyops,P_brac_13,S3_Rainy,4,0,0,0,0,0,0,1,2,2,0,0,0,0,0,0,3,0,0,0,0,0,0,0,0
+P. brachyops,P_brac_14,S3_Rainy,4,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+P. brachyops,P_brac_15,S3_Rainy,4,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+P. brachyops,P_brac_16,P3_Rainy,1,0,1,0,0,1,0,0,0,46,2,0,0,0,0,0,0,1,0,0,0,0,0,0,0
+P. brachyops,P_brac_17,S2_Rainy,2,0,0,0,0,0,0,0,0,31,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+P. brachyops,P_brac_18,S3_Rainy,2,0,1,0,0,2,0,1,1,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+P. brachyops,P_brac_19,P3_Rainy,0,0,0,0,0,1,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+P. brachyops,P_brac_20,P3_Dry,3,0,2,0,0,0,0,0,0,1,45,0,0,0,0,0,0,0,0,0,0,0,0,0,0`;
+const EX_AV=`site,Arachnida,Blattodea,Coleoptera,Collembola,Dermaptera,Diptera,Embioptera,Heteroptera,Homoptera,Hymenoptera,Isoptera,Larvas,Lepidoptera,Mantodea,Myriapoda,Neuroptera,Oligochaeta,Orthoptera,Protura,Pseudoscorpionida,Psocoptera,Scorpionida,Solifuga,Thysanoptera,Thysanura
+P1_Dry,0,48,1184,0,27,806,0,46,100,1173,195,38,5,3,18,0,0,316,0,5,0,5,0,0,66
+P1_Rainy,290,25,2707,121,4,197,0,22,51,999,193,142,4,6,63,0,3,341,0,0,2,23,2,0,129
+P2_Dry,73,16,1974,0,35,125,0,5,2,1000,0,48,2,0,41,0,0,2,0,0,181,1,2,0,5
+P2_Rainy,248,57,610,894,83,309,0,8,21,1095,307,46,13,6,22,2,0,2,0,3,36,12,1,0,6
+P3_Dry,55,2,152,0,0,49,0,10,124,5603,0,20,2,0,23,0,0,249,0,0,2,7,1,0,30
+P3_Rainy,10102,1,412,1795,4,90,0,15,63,1867,44,35,2,0,24,0,0,52,0,1,0,19,14,1,125
+P4_Dry,88,30,555,94,5,390,2,133,74,4614,191,97,4,9,13,1,3,122,0,27,0,5,2,0,46
+P4_Rainy,793,18,2144,2926,16,385,0,92,42,2884,1633,140,228,2,26,27,2,164,1,117,12,12,7,33,67
+S1_Dry,428,3,389,0,0,987,0,34,93,860,45,78,1,2,22,0,0,110,0,2,0,4,22,0,47
+S1_Rainy,2145,2,1609,1050,4,977,0,64,42,2237,21,113,3,1,29,2,0,260,1,4,0,7,11,0,54
+S2_Dry,580,4,377,301,0,900,0,36,86,1874,0,33,2,5,24,0,0,118,0,0,0,4,2,0,31
+S2_Rainy,530,2,1192,1282,0,708,0,24,96,1896,33,69,1,3,37,0,0,312,0,0,1,0,1,0,44
+S3_Rainy,933,3,1461,144,0,456,0,51,227,1720,56,277,1,6,71,0,18,271,0,0,1,8,7,0,96`;
 const $=id=>document.getElementById(id);
 function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function parseTable(txt){
@@ -328,30 +243,34 @@ function parseTable(txt){
   return {head:rows[0],rows:rows.slice(1),dec:d!==','};
 }
 const num=(s,dec)=>{const v=parseFloat(dec?String(s).replace(',','.'):s);return isNaN(v)?0:v};
-const isSp=h=>/^(species|especie|especies|sp)$/i.test(h), isId=h=>/^(id|individuo|ind|codigo|código)$/i.test(h);
+const isSp=h=>/^(species|especie|especies|sp)$/i.test(h), isId=h=>/^(id|individuo|ind|codigo|código)$/i.test(h), isSite=h=>/^(site|sites|sitio|sitios|localidad|locality)$/i.test(h);
 function load(){
   const dt=parseTable($('diet').value); if(!dt) throw new Error('The diet table is missing.');
   const hs=dt.head.findIndex(isSp); if(hs<0) throw new Error('The diet table needs a "species" column.');
-  const hi=dt.head.findIndex(isId);
-  const dcols=dt.head.map((h,i)=>i).filter(i=>i!==hs&&i!==hi);
+  const hi=dt.head.findIndex(isId), hst=dt.head.findIndex(isSite);
+  const dcols=dt.head.map((h,i)=>i).filter(i=>i!==hs&&i!==hi&&i!==hst);
   if(dcols.length<2) throw new Error('The diet table needs at least two prey categories.');
   const dcats=dcols.map(i=>dt.head[i]);
   if(new Set(dcats).size!==dcats.length) throw new Error('There are repeated prey categories in the diet table.');
   const at=parseTable($('avail').value);
-  let cats=dcats.slice(), avRows=null, hasEnv=false;
+  let cats=dcats.slice(), avRows=null, hasEnv=false, avN=0;
   if(at){
     hasEnv=true; const ac=at.head.slice(1); ac.forEach(c=>{if(!cats.includes(c)) cats.push(c)});
-    avRows={}; at.rows.forEach(r=>{avRows[r[0]]=cats.map(c=>{const k=at.head.indexOf(c); return k<0?0:num(r[k],at.dec)})});
+    avRows={}; at.rows.forEach(r=>{avRows[r[0]]=cats.map(c=>{const k=at.head.indexOf(c); return k<0?0:num(r[k],at.dec)})}); avN=Object.keys(avRows).length;
   }
-  const inds=dt.rows.map((r,n)=>({sp:r[hs],id:hi>=0?r[hi]:('ind'+(n+1)),d:cats.map(c=>{const k=dcats.indexOf(c); return k<0?0:num(r[dcols[k]],dt.dec)})}));
+  const inds=dt.rows.map((r,n)=>({sp:r[hs],id:hi>=0?r[hi]:('ind'+(n+1)),site:hst>=0?r[hst]:null,d:cats.map(c=>{const k=dcats.indexOf(c); return k<0?0:num(r[dcols[k]],dt.dec)})}));
   const spList=[...new Set(inds.map(i=>i.sp))]; const sp={}; const dropped=[];
   spList.forEach(s=>{
     const all=inds.filter(i=>i.sp===s); const ii=all.filter(i=>i.d.reduce((a,b)=>a+b,0)>0);
     if(all.length>ii.length) dropped.push(s+': '+(all.length-ii.length)+' without prey');
     const out=ii.map(i=>{
       let Q=null;
-      if(hasEnv){const a=avRows[i.id]||avRows[s]; if(!a) throw new Error('No availability found for individual '+i.id+' or for species '+s);
-        const tot=a.reduce((x,y)=>x+y,0); if(tot<=0) throw new Error('Total availability equals zero for '+i.id); Q=a.map(v=>v/tot)}
+      if(hasEnv){
+        let a;
+        if(i.site!==null){a=avRows[i.site]; if(!a) throw new Error('No availability found for site "'+i.site+'" (individual '+i.id+'). Site names must match in both tables.');}
+        else if(avN===1){a=Object.values(avRows)[0];}
+        else throw new Error('The diet table needs a "site" column to match each stomach with the availability table.');
+        const tot=a.reduce((x,y)=>x+y,0); if(tot<=0) throw new Error('Total availability equals zero for site "'+(i.site||'')+'"'); Q=a.map(v=>v/tot)}
       return {d:i.d,N:i.d.reduce((x,y)=>x+y,0),Q};
     });
     if(out.length) sp[s]=out;
@@ -417,9 +336,9 @@ function rankChart(names,robs,first){
   names.forEach((n,i)=>{for(let ri=0;ri<keys.length-1;ri++){const a=pos[keys[ri]][i],b=pos[keys[ri+1]][i]; s+='<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'" stroke="'+PAL[i%PAL.length]+'" stroke-opacity=".4" stroke-width="2"/>'}});
   keys.forEach((k,ri)=>{names.forEach((n,i)=>{const [x,y]=pos[k][i], c=PAL[i%PAL.length];
     const up=S>6&&(robs[k][i]%2===0), ly=up?y-14:y+22;
-    s+='<circle cx="'+x+'" cy="'+y+'" r="7" fill="'+c+'" stroke="var(--bg)" stroke-width="2"><title>'+n+': rank '+robs[k][i]+', first in '+first[k][i]+' % of resamples</title></circle>';
+    s+='<circle cx="'+x+'" cy="'+y+'" r="7" fill="'+c+'" stroke="var(--bg)" stroke-width="2"><title>'+n+': posición '+robs[k][i]+', primera en '+first[k][i]+' % de los remuestreos</title></circle>';
     s+='<text class="sp" x="'+x+'" y="'+ly+'" text-anchor="middle" style="font-size:12px">'+n.replace(/&/g,'&amp;')+'</text>';
-    s+='<text class="ax" x="'+x+'" y="'+(ly+(up?-12:13))+'" text-anchor="middle">first in '+first[k][i]+' %</text>'})});
+    s+='<text class="ax" x="'+x+'" y="'+(ly+(up?-12:13))+'" text-anchor="middle">primera en '+first[k][i]+' %</text>'})});
   return s+'</svg>';
 }
 const KEYS=['D1','D2','BA','BhA','aPDIc'];
@@ -499,7 +418,7 @@ function render(data,obs,arr,B,fail){
     pairs.forEach(([i,j],t)=>tsv.push([names[i]+' vs '+names[j]].concat(keys.map(k=>f3(D[k][t])+' (p='+fp(P[k][t])+')')).join('\t')));
   } else $('pairwrap').hidden=true;
   LASTSVG=forest(names,keys,ci,est,letters); $('chart').innerHTML=LASTSVG;
-  // section 4
+  // sección 4
   if(!(hasEnv&&S>=2)){$('cmpwrap').hidden=true}
   else{
     $('cmpwrap').hidden=false;
